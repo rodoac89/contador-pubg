@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { parseRecords, PlayerRecord, RECORDS_URL } from '../player-record';
 import { StandingsTable } from './standings-table';
 
+/** Portada: puntaje acumulado de las partidas que cuentan. */
 @Component({
   selector: 'app-standings',
   imports: [RouterLink, StandingsTable],

@@ -2,9 +2,12 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { errorDetail, session } from '../session';
 import { parseRecords, PlayerRecord } from '../player-record';
+import { errorDetail, session } from '../session';
+import { formatDateTime, formatTime as formatClock } from '../shared/dates';
+import { booleanField, textField } from '../shared/json-fields';
 import { StandingsTable } from '../standings/standings-table';
+import { groupByDate } from './group-by-day';
 
 export interface MatchBoard {
   matchId: string;
@@ -14,12 +17,7 @@ export interface MatchBoard {
   rows: PlayerRecord[];
 }
 
-interface MatchDay {
-  key: string;
-  label: string;
-  matches: MatchBoard[];
-}
-
+/** Tablero público: una tabla por partida, agrupadas por día. */
 @Component({
   selector: 'app-matches',
   imports: [RouterLink, StandingsTable],
@@ -42,19 +40,11 @@ export class Matches {
   protected readonly days = computed(() => groupByDate(this.boards.value()));
 
   protected formatDate(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-    return dateTimeFormat.format(date);
+    return formatDateTime(value);
   }
 
   protected formatTime(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-    return timeFormat.format(date);
+    return formatClock(value);
   }
 
   protected matchCount(count: number): string {
@@ -93,50 +83,6 @@ export class Matches {
   }
 }
 
-const dateTimeFormat = new Intl.DateTimeFormat('es-CL', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-});
-
-const timeFormat = new Intl.DateTimeFormat('es-CL', {
-  timeStyle: 'short',
-});
-
-const dayFormat = new Intl.DateTimeFormat('es-CL', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-
-function groupByDate(matches: MatchBoard[]): MatchDay[] {
-  const groups: MatchDay[] = [];
-  const byDay = new Map<string, MatchDay>();
-  for (const match of matches) {
-    const date = new Date(match.createdAt);
-    const valid = !Number.isNaN(date.getTime());
-    const key = valid ? localDayKey(date) : match.createdAt;
-    let group = byDay.get(key);
-    if (!group) {
-      group = {
-        key,
-        label: valid ? dayFormat.format(date) : match.createdAt,
-        matches: [],
-      };
-      byDay.set(key, group);
-      groups.push(group);
-    }
-    group.matches.push(match);
-  }
-  return groups;
-}
-
-function localDayKey(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 function parseBoards(value: unknown): MatchBoard[] {
   if (!Array.isArray(value)) {
     throw new Error('La respuesta no es la lista de partidas.');
@@ -154,20 +100,4 @@ function parseBoards(value: unknown): MatchBoard[] {
       rows: parseRecords(row['rows']),
     };
   });
-}
-
-function textField(row: Record<string, unknown>, key: string): string {
-  const value = row[key];
-  if (typeof value !== 'string') {
-    throw new Error(`Campo ${key} inválido`);
-  }
-  return value;
-}
-
-function booleanField(row: Record<string, unknown>, key: string): boolean {
-  const value = row[key];
-  if (typeof value !== 'boolean') {
-    throw new Error(`Campo ${key} inválido`);
-  }
-  return value;
 }

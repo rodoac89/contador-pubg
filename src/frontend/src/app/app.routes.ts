@@ -1,3 +1,5 @@
+/** Rutas públicas y el área de administración, que exige token. */
+
 import { Routes } from '@angular/router';
 
 import { Admin } from './admin/admin';

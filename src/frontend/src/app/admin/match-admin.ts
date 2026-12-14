@@ -2,6 +2,8 @@ import { httpResource, HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 
 import { errorDetail } from '../session';
+import { formatDateTime } from '../shared/dates';
+import { numberField, textField, trueFlag } from '../shared/json-fields';
 
 export interface AdminMatch {
   matchId: string;
@@ -29,6 +31,7 @@ export interface MatchDetail {
   participants: Participant[];
 }
 
+/** Listado de administración: calentamiento y detalle de cada partida vigente. */
 @Component({
   selector: 'app-match-admin',
   templateUrl: './match-admin.html',
@@ -55,14 +58,7 @@ export class MatchAdmin {
   );
 
   protected formatDate(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-    return new Intl.DateTimeFormat('es-CL', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(date);
+    return formatDateTime(value);
   }
 
   protected select(matchId: string): void {
@@ -104,10 +100,10 @@ function parseMatches(value: unknown): AdminMatch[] {
     }
     const row = entry as Record<string, unknown>;
     return {
-      matchId: text(row, 'matchId'),
-      mapName: text(row, 'mapName'),
-      createdAt: text(row, 'createdAt'),
-      training: row['training'] === true,
+      matchId: textField(row, 'matchId'),
+      mapName: textField(row, 'mapName'),
+      createdAt: textField(row, 'createdAt'),
+      training: trueFlag(row, 'training'),
       participantCount: numberField(row, 'participantCount'),
     };
   });
@@ -123,40 +119,24 @@ function parseDetail(value: unknown): MatchDetail {
     throw new Error('La partida no trae participantes.');
   }
   return {
-    matchId: text(row, 'matchId'),
-    mapName: text(row, 'mapName'),
-    createdAt: text(row, 'createdAt'),
-    training: row['training'] === true,
+    matchId: textField(row, 'matchId'),
+    mapName: textField(row, 'mapName'),
+    createdAt: textField(row, 'createdAt'),
+    training: trueFlag(row, 'training'),
     participants: participants.map((entry) => {
       if (entry === null || typeof entry !== 'object') {
         throw new Error('Participante inválido.');
       }
       const person = entry as Record<string, unknown>;
       return {
-        player: text(person, 'player'),
+        player: textField(person, 'player'),
         place: numberField(person, 'place'),
         kills: numberField(person, 'kills'),
         assists: numberField(person, 'assists'),
         damage: numberField(person, 'damage'),
         timeSurvived: numberField(person, 'timeSurvived'),
-        death: text(person, 'death'),
+        death: textField(person, 'death'),
       };
     }),
   };
-}
-
-function text(row: Record<string, unknown>, key: string): string {
-  const value = row[key];
-  if (typeof value !== 'string') {
-    throw new Error(`Campo ${key} inválido`);
-  }
-  return value;
-}
-
-function numberField(row: Record<string, unknown>, key: string): number {
-  const value = row[key];
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`Campo ${key} inválido`);
-  }
-  return value;
 }

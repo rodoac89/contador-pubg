@@ -1,64 +1,98 @@
-# Contador PUBG (BETA)
+# Contador PUBG
 
-Aplicación para crear torneos entre amigos de PUBG usando la API del developer portal de PUBG obtenida en [https://developer.pubg.com/](https://developer.pubg.com/).
+Aplicación para llevar el puntaje de partidas custom de PUBG entre amigos. Trae las partidas desde la [API de PUBG](https://developer.pubg.com/), las guarda y muestra una tabla de posiciones, el historial de cada jugador y un tablero partida por partida.
 
-Tiene la posibilidad de cargar partidas Custom de manera masiva y poder administrarlas desde la aplicación.
+La cuenta de administración se crea una sola vez. Desde ahí se cargan partidas, se marcan las de calentamiento (no suman en la tabla) y se descartan las que no deberían contar. Una partida descartada no vuelve a aparecer aunque se repita la carga.
 
-Se muestra una tabla de posiciones mostrando el puntaje de cada jugador acumulado entrete todas las partidas realizadas, además de un historial de partidas jugadas y la posibilidad de marcar partidas como de calentamiento para que no cuenten en la tabla.
+## Puntaje
 
-Las reglas son totalmente configurables desde la aplicación, permitiendo definir el puntaje por posición, por kills, por tiempo de sobrevivencia y por muertes fuera de la zona.
+Las reglas están fijas en el código (`src/backend/apps/core/scoring.py`):
 
-## Arranque
+- 1 punto por baja
+- 1 punto si el puesto es 1
+- −1 punto si la muerte es por la zona (`byzone`)
 
-Desde esta carpeta:
+El daño se muestra sumado y no da puntos. La tabla de la portada deja afuera el calentamiento y las partidas descartadas. El historial de un jugador incluye el calentamiento.
+
+## Arranque con Docker
+
+Desde la raíz del repositorio:
 
 ```bash
 docker compose up --build
 ```
 
-La aplicación se levanta en `http://localhost:4200/`.
+La aplicación queda en `http://localhost:4200/`.
 
-Para cargar partidas desde PUBG hace falta la clave de la API, se debe obtener desde [https://developer.pubg.com/](https://developer.pubg.com/) y escribirla en el archivo `docker-compose.yml`:
+Para cargar partidas hace falta la clave del portal de PUBG. Va en `docker-compose.yml`:
 
-```bash
-PUBG_API_KEY=tu-clave
+```yaml
+PUBG_API_KEY: "tu-clave"
 ```
 
-## Persistencia
-
-Se utiliza una base de datos SQLite para almacenar los datos de las partidas y los jugadores. La base SQLite vive en el volumen `contador-data`, en `/data/db.sqlite3` dentro del backend. Recrear los contenedores no borra las partidas. El primer arranque aplica las migraciones.
-
-## Despliegue
-
-Nginx publica el puerto 80 y reenvía `/api` a `127.0.0.1:8000`. El backend no tiene red propia: usa la del frontend. Si cambias uno, vuelve a crear los dos:
+Nginx publica el puerto 80 del contenedor del frontend (mapeado a 4200) y reenvía `/api` al backend. El backend no tiene red propia: usa la del frontend. Si cambias uno, vuelve a crear los dos:
 
 ```bash
 docker compose up --build -d
 ```
 
+La base es SQLite, en el volumen `contador-data`, archivo `/data/db.sqlite3` dentro del backend. Recrear los contenedores no borra las partidas. El primer arranque aplica las migraciones.
+
+`zimaos/container-compose.yml` es el compose de CasaOS y usa las imágenes ya publicadas.
+
 ## Administración
 
-Entra en `http://localhost:4200/admin`. La primera cuenta que se registra queda como administración y el registro se cierra. Desde ahí se cargan partidas y se marcan las de calentamiento. Con la sesión iniciada, **Ver partidas** permite quitar una partida inválida.
+Entra en `http://localhost:4200/admin`. La primera cuenta que se registra queda como administración y el registro se cierra. Con la sesión iniciada, **Ver partidas** permite marcar calentamiento o quitar una partida inválida.
 
 ## Desarrollo
 
-El backend es Django y el frontend es Angular 22.
+El backend es Django y el frontend es Angular 22. Hay más detalle de cómo se reparte el código en [docs/arquitectura.md](docs/arquitectura.md).
+
+Backend:
 
 ```bash
-cd backend
+cd src/backend
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8000
 ```
 
+Frontend, en otra terminal:
+
 ```bash
-cd frontend
+cd src/frontend
 npm install
 npm start
 ```
 
 `npm start` abre `http://localhost:4200/` y reenvía `/api` a `http://127.0.0.1:8000`. Node tiene que ser `^22.22.3`, `^24.15.0` o `>=26`.
 
-## Otro despliegue
+## Tests y build
 
-`zimaos/container-compose.yml` usa las imágenes ya publicadas en `tea.rodoaravena.cl/rodoac/contador-pubg-backend:latest` y `tea.rodoaravena.cl/rodoac/contador-pubg-frontend:latest`. Ese archivo es para CasaOS. Este compose de la raíz construye las imágenes desde `backend.dockerfile` y `frontend.dockerfile`.
+```bash
+cd src/backend
+python manage.py test
+```
+
+```bash
+cd src/frontend
+npm test
+npm run build
+```
+
+`python manage.py test` sin argumentos descubre los tests porque `apps` es un paquete (tiene `__init__.py`).
+
+## Estructura
+
+```text
+src/backend/          Django. La API vive en /api/
+  cpoints/            Ajustes, WSGI y rutas del proyecto
+  api/                Vistas HTTP: partidas, jugadores, cuenta, health
+  apps/core/          Modelos, puntaje, persistencia y tablas
+  apps/pubg/          Cliente de la API de PUBG y nombres de mapas
+src/frontend/         Angular. Pantallas públicas y de administración
+docs/arquitectura.md  Cómo viaja una carga y dónde está cada regla
+docker-compose.yml    Levanta frontend y backend juntos
+```
+
+`master` es la versión de trabajo y `dev` es la rama de desarrollo.

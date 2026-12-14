@@ -2,12 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 
 import { errorDetail, session } from '../session';
+import { readInput } from '../shared/read-input';
 
 interface LoadResult {
   saved: number;
   matches: string[];
 }
 
+/** Pide a PUBG la última custom, o el lote, de un nick y las guarda. */
 @Component({
   selector: 'app-load-matches',
   templateUrl: './load-matches.html',
@@ -24,8 +26,7 @@ export class LoadMatches {
   protected readonly message = signal('');
 
   protected onPlayer(event: Event): void {
-    const input = event.target;
-    this.playerName.set(input instanceof HTMLInputElement ? input.value : '');
+    this.playerName.set(readInput(event));
   }
 
   protected chooseLatest(): void {

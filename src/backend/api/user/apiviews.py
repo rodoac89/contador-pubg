@@ -18,10 +18,12 @@ from api.permissions import IsAdmin
 
 
 def _registration_open():
+    """True mientras no exista ninguna cuenta con ``is_staff``."""
     return not User.objects.filter(is_staff=True).exists()
 
 
 def _session(user):
+    """Token y datos mínimos que guarda el navegador al entrar."""
     token, _created = Token.objects.get_or_create(user=user)
     return {
         "token": token.key,
@@ -112,6 +114,8 @@ class LoginAPIView(APIView):
 
 
 class LogoutAPIView(APIView):
+    """Borra el token de quien llama. La sesión de Django, si había, también."""
+
     permission_classes = [IsAdmin]
 
     def post(self, request, *args, **kwargs):
@@ -121,6 +125,8 @@ class LogoutAPIView(APIView):
 
 
 class UserDataAPIView(APIView):
+    """Datos de la cuenta autenticada, sin el token."""
+
     permission_classes = [IsAdmin]
 
     def get(self, request, *args, **kwargs):

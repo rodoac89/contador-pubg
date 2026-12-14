@@ -3,8 +3,10 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
+import { needsAuth } from './auth-paths';
 import { session } from './session';
 
+/** Adjunta el token y, si expira, manda de vuelta a la entrada de administración. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = session.token();
   const authed =
@@ -22,24 +24,3 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
-
-function needsAuth(url: string): boolean {
-  if (!url.startsWith('/api/')) {
-    return false;
-  }
-  if (
-    url.startsWith('/api/match/records') ||
-    url.startsWith('/api/match/board') ||
-    url.startsWith('/api/health')
-  ) {
-    return false;
-  }
-  if (
-    url.startsWith('/api/user/setup') ||
-    url.startsWith('/api/user/register') ||
-    url.startsWith('/api/user/login')
-  ) {
-    return false;
-  }
-  return true;
-}

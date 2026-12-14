@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 
 from apps.core.models import Match, MatchRecord, Player, Tournament
-from apps.core.utils import save_match
+from apps.core.persistence import save_match
 from apps.pubg import gateway
 
 MATCH_ID = "11111111-1111-1111-1111-111111111111"
@@ -58,7 +58,7 @@ class SaveMatchesTests(TestCase):
         )
 
     def test_post_saves_matches_and_returns_201(self):
-        with patch("apps.core.utils.get_matches", return_value=pubg_payload()) as get_matches:
+        with patch("apps.core.persistence.get_matches", return_value=pubg_payload()) as get_matches:
             response = self.post_load({"player_name": "slyfoxcl"})
 
         self.assertEqual(response.status_code, 201)
@@ -92,7 +92,7 @@ class SaveMatchesTests(TestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_bulk_flag_is_forwarded(self):
-        with patch("apps.core.utils.get_matches", return_value=pubg_payload()) as get_matches:
+        with patch("apps.core.persistence.get_matches", return_value=pubg_payload()) as get_matches:
             response = self.post_load({"player_name": "slyfoxcl"}, "?bulk=true")
 
         self.assertEqual(response.status_code, 201)
@@ -111,7 +111,7 @@ class SaveMatchesTests(TestCase):
             map_name="Viejo",
             training=True,
         )
-        with patch("apps.core.utils.get_matches", return_value=pubg_payload()):
+        with patch("apps.core.persistence.get_matches", return_value=pubg_payload()):
             response = self.post_load({"player_name": "slyfoxcl"})
 
         self.assertEqual(response.status_code, 201)
@@ -123,7 +123,7 @@ class SaveMatchesTests(TestCase):
         self.assertEqual(match.matchrecord_set.count(), 2)
 
     def test_post_returns_502_when_gateway_fails(self):
-        with patch("apps.core.utils.get_matches", side_effect=RuntimeError("sin api")):
+        with patch("apps.core.persistence.get_matches", side_effect=RuntimeError("sin api")):
             response = self.post_load({"player_name": "slyfoxcl"})
 
         self.assertEqual(response.status_code, 502)
@@ -131,7 +131,7 @@ class SaveMatchesTests(TestCase):
         self.assertEqual(Match.objects.count(), 0)
 
     def test_post_returns_404_when_player_is_missing_in_pubg(self):
-        with patch("apps.core.utils.get_matches", side_effect=ValueError("no está")):
+        with patch("apps.core.persistence.get_matches", side_effect=ValueError("no está")):
             response = self.post_load({"player_name": "slyfoxcl"})
 
         self.assertEqual(response.status_code, 404)
@@ -139,9 +139,9 @@ class SaveMatchesTests(TestCase):
         self.assertEqual(Match.objects.count(), 0)
 
     def test_post_returns_500_when_database_save_fails(self):
-        with patch("apps.core.utils.get_matches", return_value=pubg_payload()):
+        with patch("apps.core.persistence.get_matches", return_value=pubg_payload()):
             with patch(
-                "apps.core.utils.Match.objects.update_or_create",
+                "apps.core.persistence.Match.objects.update_or_create",
                 side_effect=RuntimeError("db"),
             ):
                 response = self.post_load({"player_name": "slyfoxcl"})
@@ -163,7 +163,7 @@ class SaveMatchesTests(TestCase):
     def test_save_match_rolls_back_when_a_later_match_is_invalid(self):
         payload = pubg_payload()
         payload["no-es-uuid"] = {"map": "Miramar", "participants": []}
-        with patch("apps.core.utils.get_matches", return_value=payload):
+        with patch("apps.core.persistence.get_matches", return_value=payload):
             with self.assertRaises(Exception):
                 save_match("slyfoxcl")
         self.assertEqual(Match.objects.count(), 0)
@@ -360,7 +360,7 @@ class DiscardedMatchTests(TestCase):
         self.assertEqual(body[1]["rows"][1]["score"], -1)
 
     def test_discard_keeps_the_row_and_bulk_load_skips_it(self):
-        with patch("apps.core.utils.get_matches", return_value=pubg_payload()):
+        with patch("apps.core.persistence.get_matches", return_value=pubg_payload()):
             created = self.client.post(
                 "/api/match/load/",
                 data={"player_name": "slyfoxcl"},
@@ -391,7 +391,7 @@ class DiscardedMatchTests(TestCase):
         payload = pubg_payload()
         payload[MATCH_ID]["participants"][0]["damageDealt"] = 1
         payload[MATCH_ID]["participants"][0]["kills"] = 9
-        with patch("apps.core.utils.get_matches", return_value=payload):
+        with patch("apps.core.persistence.get_matches", return_value=payload):
             again = self.client.post(
                 "/api/match/load/?bulk=true",
                 data={"player_name": "slyfoxcl"},
