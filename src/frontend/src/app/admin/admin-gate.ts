@@ -3,11 +3,16 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { errorDetail, session, Session } from '../session';
+import { readInput } from '../shared/read-input';
 
 interface Setup {
   registrationOpen: boolean;
 }
 
+/**
+ * Entrada de administración.
+ * Si todavía no hay cuenta staff, esta pantalla crea la primera y cierra el registro.
+ */
 @Component({
   selector: 'app-admin-gate',
   imports: [RouterLink],
@@ -87,7 +92,3 @@ function parseSetup(value: unknown): Setup {
   return { registrationOpen: Boolean((value as { registrationOpen: unknown }).registrationOpen) };
 }
 
-function readInput(event: Event): string {
-  const input = event.target;
-  return input instanceof HTMLInputElement ? input.value : '';
-}

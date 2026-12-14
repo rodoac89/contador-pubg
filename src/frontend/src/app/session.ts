@@ -1,3 +1,8 @@
+/**
+ * Sesión de administración guardada en el navegador.
+ * El token no se manda a las rutas públicas; eso lo decide `auth-paths`.
+ */
+
 import { HttpErrorResponse } from '@angular/common/http';
 
 const TOKEN_KEY = 'contador.token';
@@ -39,6 +44,12 @@ export const session = {
   },
 };
 
+/**
+ * Texto de error que mostró la API, o el mensaje de respaldo.
+ *
+ * @param error Lo que entregó `HttpClient`.
+ * @param fallback Texto si la respuesta no trae `detail`.
+ */
 export function errorDetail(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse) {
     const detail = error.error?.detail;

@@ -1,7 +1,12 @@
+"""Ajustes de Django para el contador.
+
+La base en uso es SQLite. En Docker el archivo lo indica ``SQLITE_PATH``
+(``/data/db.sqlite3``) y vive en un volumen. ``PUBG_API_KEY`` no se lee acá:
+la pide el gateway la primera vez que se carga una partida.
+"""
+
 import os
 from pathlib import Path
-
-DATE_FORMAT = 'd/m/Y'
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -53,6 +58,8 @@ MIDDLEWARE = [
 ]
 
 # CORS settings
+# El nombre viejo sigue vigente en django-cors-headers. El frontend y el
+# backend se publican juntos; en el compose el navegador habla con el mismo origen.
 
 CORS_ORIGIN_ALLOW_ALL = True
 
@@ -116,27 +123,12 @@ WSGI_APPLICATION = 'cpoints.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-def get_connection_string(type_db='default'):
-
-    connection_string = {}
-    if type_db == 'default':
-        connection_string = {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.getenv('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
-        }
-    else:
-        connection_string = {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.getenv('POSTGRES_DB'),
-            'USER': os.getenv('POSTGRES_USER'),
-            'PASSWORD': os.getenv('POSTGRES_PASSWORD'),
-            'HOST': os.getenv('POSTGRES_HOST'),
-            'PORT': os.getenv('POSTGRES_PORT'),
-        }
-    return connection_string
-
+# SQLite. En Docker, SQLITE_PATH apunta al archivo del volumen.
 DATABASES = {
-    'default': get_connection_string()
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': os.getenv('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
+    }
 }
 
 

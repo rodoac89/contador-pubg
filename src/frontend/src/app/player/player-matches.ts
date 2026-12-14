@@ -11,7 +11,9 @@ import {
   PlayerMatch,
   playerHistoryUrl,
 } from '../player-record';
+import { formatDateTime } from '../shared/dates';
 
+/** Historial de un jugador, incluyendo las partidas de calentamiento. */
 @Component({
   selector: 'app-player-matches',
   imports: [RouterLink],
@@ -35,14 +37,7 @@ export class PlayerMatches {
   );
 
   protected formatDate(value: string): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return value;
-    }
-    return new Intl.DateTimeFormat('es-CL', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(date);
+    return formatDateTime(value);
   }
 
   protected formatDamage(value: number): string {

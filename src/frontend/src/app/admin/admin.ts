@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 
 import { session } from '../session';
 
+/** Marco de administración: navegación y cierre de sesión. */
 @Component({
   selector: 'app-admin',
   imports: [RouterLink, RouterLinkActive, RouterOutlet],

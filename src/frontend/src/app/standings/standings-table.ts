@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { formatDamage, PlayerRecord } from '../player-record';
 
+/** Tabla de puntaje reutilizada en la portada y en cada partida. */
 @Component({
   selector: 'app-standings-table',
   imports: [RouterLink],
